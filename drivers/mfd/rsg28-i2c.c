@@ -697,14 +697,35 @@ static struct i2c_driver rsg28_i2c_driver = {
 module_i2c_driver(rsg28_i2c_driver);
 
 /** given a devicetree device, if it's implementing this function, return a valid pointer */
-struct rsg28_i2c_data *get_rsg28_i2c_device(struct device *dev)
+struct rsg28_i2c_data *get_rsg28_i2c_by_phandle(struct device_node *np, const char *phandle_name)
 {
-	if ((dev->driver != NULL) && (dev->driver->owner == THIS_MODULE)) {
-		return dev_get_drvdata(dev);
+	struct i2c_client *cldev;
+	struct device_node *rsg28_np;
+	struct rsg28_i2c_data *rsg28;
+
+	rsg28_np = of_parse_phandle(np, phandle_name, 0);
+	if (!rsg28_np)
+		return ERR_PTR(-EINVAL);
+
+	if (!of_match_node(rsg28_i2c_driver.driver.of_match_table, rsg28_np)) {
+		of_node_put(rsg28_np);
+		return ERR_PTR(-EINVAL);
 	}
-	return NULL;
+
+	cldev = of_find_i2c_device_by_node(rsg28_np);
+	of_node_put(rsg28_np);
+	if (!cldev)
+		return ERR_PTR(-ENODEV);
+
+	rsg28 = dev_get_drvdata(&cldev->dev);
+	if (!rsg28) {
+		put_device(&cldev->dev);
+		return ERR_PTR(-EPROBE_DEFER);
+	}
+
+	return rsg28;
 }
-EXPORT_SYMBOL(get_rsg28_i2c_device);
+EXPORT_SYMBOL(get_rsg28_i2c_by_phandle);
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("Chris Collins <chris@realsimgear.com>");
