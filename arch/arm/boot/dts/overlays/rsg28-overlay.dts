@@ -1,0 +1,94 @@
+// DeviceTree Overlay for RSG28
+//
+// Copyright (C) 2025, RealSimGear Inc.
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2711";
+	
+	fragment@0 {
+		target = <&i2c5>;
+		__overlay__ {
+	     		status = "okay";
+
+			pinctrl-0 = <&i2c5_gpio10>;
+			pinctrl-names = "default";
+
+		};
+	};
+
+	fragment@1 {
+		target = <&pwm>;
+		__overlay__ {
+			status = "okay";
+
+			pinctrl-0 = <&pwm0_1_gpio19>;
+			pinctrl-names = "default";
+			
+			assigned-clock-rates = <1000000>;
+		};
+	};
+
+	fragment@2 {
+		target-path = "/";
+		__overlay__ {
+			backlight_pwm: backlight_pwm {
+				compatible = "pwm-backlight";
+				brightness-levels = <0 6 8 12 16 24 32 40 48 64 96 128 160 192 224 255>;
+				default-brightness-level = <15>;
+				pwms = <&pwm 0 200000 0>;
+			};
+		};
+	};
+
+	fragment@3 {
+		target = <&gpio>;
+		__overlay__ {
+			goodix_pins: goodix_pins {
+				brcm,pins =	<18 27>; // reset and interrupt
+				brcm,function = <0 0>; // in
+				brcm,pull =	<2 2>; // pull-up
+			};
+			
+			rsg28_i2c_pins: rsg28_i2c_pins {
+				brcm,pins =     <26>;	// interrupt
+				brcm,function = <0>;	// in
+				brcm,pull =     <2>;	// pull-up
+			};
+		};
+	};
+
+	fragment@4 {
+		target = <&i2c5>;
+		__overlay__ {
+			rsg28_i2c_0: rsg28_i2c@28 {
+				compatible = "realsimgear,rsg28-i2c";
+				reg = <0x28>;
+				pinctrl-names = "default";
+				pinctrl-0 = <&rsg28_i2c_pins>;
+				irq-gpios = <&gpio 26 GPIO_ACTIVE_HIGH>;
+				// we'll bind the IRQ directly
+				//interrupt-parent = <&gpio>;
+				//interupts = <26 IRQ_TYPE_EDGE_FALLING>;
+			};
+
+			gt9271: gt9271@14 {
+				compatible = "goodix,gt9271";
+				reg = <0x14>;
+				pinctrl-names = "default";
+				pinctrl-0 = <&goodix_pins>;
+				interrupt-parent = <&gpio>;
+				interrupts = <27 IRQ_TYPE_EDGE_FALLING>;
+				// nb: the driver assumes ACTIVE_HIGH logic, so map them ACTIVE_HIGH.
+				irq-gpios = <&gpio 27 GPIO_ACTIVE_HIGH>;
+				reset-gpios = <&gpio 18 GPIO_ACTIVE_HIGH>;
+			};
+		};
+	};
+};
+	     

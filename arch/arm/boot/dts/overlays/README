@@ -4492,6 +4492,12 @@ Load:   dtoverlay=rra-digidac1-wm8741-audio
 Params: <None>
 
 
+Name:   rsg28
+Info:   Configuration for the RSG28 hardware platform.
+Load:   dtoverlay=rsg28
+Params: <None>
+
+
 Name:   sainsmart18
 Info:   Overlay for the SPI-connected Sainsmart 1.8" display (based on the
         ST7735R chip).
