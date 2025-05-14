@@ -36,12 +36,8 @@ enum RSG28_EV_SRC {
 /* opaque in this context. */
 struct rsg28_i2c_data;
 
-/** given a device, get the corresponding rsg28_i2c_data (for calls into the rsg28 functions).  Increments the
- * device reference count if successful.
- *
- * @return a valid rsg28_i2c_data pointer if device points to a rsg28-i2c device, NULL otherwise.
- */
-extern struct rsg28_i2c_data *get_rsg28_i2c_device(struct device *dev);
+/* retrieve the rsg28_i2c_data for a given phandle, incrementing the device usage count. */
+extern struct rsg28_i2c_data *get_rsg28_i2c_by_phandle(struct device_node *np, const char *phandle_name);
 
 /** Perform a (blocking) DCS Transaction to the attached display panel
  *

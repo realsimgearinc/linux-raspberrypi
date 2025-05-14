@@ -72,9 +72,6 @@
 				pinctrl-names = "default";
 				pinctrl-0 = <&rsg28_i2c_pins>;
 				irq-gpios = <&gpio 26 GPIO_ACTIVE_HIGH>;
-				// we'll bind the IRQ directly
-				//interrupt-parent = <&gpio>;
-				//interupts = <26 IRQ_TYPE_EDGE_FALLING>;
 			};
 
 			gt9271: gt9271@14 {
@@ -87,6 +84,43 @@
 				// nb: the driver assumes ACTIVE_HIGH logic, so map them ACTIVE_HIGH.
 				irq-gpios = <&gpio 27 GPIO_ACTIVE_HIGH>;
 				reset-gpios = <&gpio 18 GPIO_ACTIVE_HIGH>;
+			};
+		};
+	};
+
+	fragment@5 {
+		target = <&dpi>;
+		dpi_node_generic: __overlay__  {
+			pinctrl-0 = <&dpi_18bit_gpio0>;
+		};
+	};
+	
+	fragment@6 {
+		target = <&panel>;
+		__overlay__  {
+			compatible = "realsimgear,rsg28-panel";
+
+			width-mm = <71>;
+			height-mm = <71>;
+
+			rsg28-i2c = <&rsg28_i2c_0>;
+			backlight = <&backlight_pwm>;
+
+			panel-timing {
+				clock-frequency = <15000000>;
+				hactive = <480>;
+				hfront-porch = <10>;
+				hsync-len = <2>;
+				hback-porch = <10>;
+				hsync-active = <1>;
+				vactive = <480>;
+				vfront-porch = <10>;
+				vsync-len = <6>;
+				vback-porch = <10>;
+				vsync-active = <1>;
+
+				de-active = <1>;
+				pixelclk-active = <1>;
 			};
 		};
 	};
