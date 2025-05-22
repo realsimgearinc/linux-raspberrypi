@@ -2,6 +2,7 @@
 //
 // Copyright (C) 2025, RealSimGear Inc.
 
+#include <dt-bindings/pinctrl/bcm2835.h>
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/interrupt-controller/irq.h>
 
@@ -23,47 +24,29 @@
 	};
 
 	fragment@1 {
-		target = <&pwm>;
-		__overlay__ {
-			status = "okay";
-
-			pinctrl-0 = <&pwm0_1_gpio19>;
-			pinctrl-names = "default";
-			
-			assigned-clock-rates = <1000000>;
-		};
-	};
-
-	fragment@2 {
-		target-path = "/";
-		__overlay__ {
-			backlight_pwm: backlight_pwm {
-				compatible = "pwm-backlight";
-				brightness-levels = <0 6 8 12 16 24 32 40 48 64 96 128 160 192 224 255>;
-				default-brightness-level = <15>;
-				pwms = <&pwm 0 200000 0>;
-			};
-		};
-	};
-
-	fragment@3 {
 		target = <&gpio>;
 		__overlay__ {
 			goodix_pins: goodix_pins {
 				brcm,pins =	<18 27>; // reset and interrupt
-				brcm,function = <0 0>; // in
-				brcm,pull =	<2 2>; // pull-up
+				brcm,function = <BCM2835_FSEL_GPIO_IN BCM2835_FSEL_GPIO_IN>; // in
+				brcm,pull =	<BCM2835_PUD_UP BCM2835_PUD_UP>; // pull-up
 			};
 			
 			rsg28_i2c_pins: rsg28_i2c_pins {
 				brcm,pins =     <26>;	// interrupt
-				brcm,function = <0>;	// in
-				brcm,pull =     <2>;	// pull-up
+				brcm,function = <BCM2835_FSEL_GPIO_IN>;	// in
+				brcm,pull =     <BCM2835_PUD_UP>;	// pull-up
+			};
+
+			backlight_pins: backlight_pins {
+				brcm,pins =	<19>;
+				brcm,function = <BCM2835_FSEL_ALT5>;
+				brcm,pull =	<BCM2835_PUD_OFF>;
 			};
 		};
 	};
 
-	fragment@4 {
+	fragment@2 {
 		target = <&i2c5>;
 		__overlay__ {
 			rsg28_i2c_0: rsg28_i2c@28 {
@@ -88,41 +71,119 @@
 		};
 	};
 
-	fragment@5 {
-		target = <&dpi>;
-		dpi_node_generic: __overlay__  {
-			pinctrl-0 = <&dpi_18bit_gpio0>;
-		};
-	};
-	
-	fragment@6 {
-		target = <&panel>;
-		__overlay__  {
-			compatible = "realsimgear,rsg28-panel";
+	fragment@4 {
+		target-path = "/";
+		__overlay__ {
+			panel: panel {
+				compatible = "realsimgear,rsg28-panel";
+				rotation = <0>;
 
-			width-mm = <71>;
-			height-mm = <71>;
+				width-mm = <71>;
+				height-mm = <71>;
 
-			rsg28-i2c = <&rsg28_i2c_0>;
-			backlight = <&backlight_pwm>;
+				rsg28-i2c = <&rsg28_i2c_0>;
 
-			panel-timing {
-				clock-frequency = <15000000>;
-				hactive = <480>;
-				hfront-porch = <10>;
-				hsync-len = <2>;
-				hback-porch = <10>;
-				hsync-active = <1>;
-				vactive = <480>;
-				vfront-porch = <10>;
-				vsync-len = <6>;
-				vback-porch = <10>;
-				vsync-active = <1>;
+				panel-timing {
+					clock-frequency = <16000000>;
+					hactive = <480>;
+					hfront-porch = <12>;
+					hsync-len = <8>;
+					hback-porch = <12>;
+					hsync-active = <0>;
+					vactive = <480>;
+					vfront-porch = <12>;
+					vsync-len = <12>;
+					vback-porch = <16>;
+					vsync-active = <0>;
+					
+					de-active = <1>;
+					pixelclk-active = <0>;
+				};
 
-				de-active = <1>;
-				pixelclk-active = <1>;
+				port {
+					panel_in: endpoint {
+						remote-endpoint = <&dpi_out>;
+					};
+				};
 			};
 		};
 	};
+
+	fragment@5 {
+		target = <&dpi>;
+		__overlay__  {
+			status = "okay";
+
+			pinctrl-0 = <&dpi_18bit_cpadhi_gpio0>;
+			pinctrl-names = "default";
+
+			port {
+				dpi_out: endpoint {
+					remote-endpoint = <&panel_in>;
+				};
+			};
+		};
+	};
+
+	/* Force I2c1 off as it conflicts with DPI */
+	fragment@6 {
+		target = <&i2c1>;
+		__overlay__ {
+			status = "disabled";
+			pinctrl-0;
+			pinctrl-names;
+		};
+	};
+	
+	fragment@7 {
+		target = <&i2s>;
+		__overlay__ {
+			status = "disabled";
+			pinctrl-0;
+			pinctrl-names;
+		};
+	};
+
+	/* backlight - pwm style */
+	fragment@8 {
+		target = <&panel>;
+		__overlay__ {
+			backlight = <&backlight_pwm>;
+		};
+	};
+
+	fragment@9 {
+		target = <&pwm>;
+		__overlay__ {
+			status = "okay";
+
+			pinctrl-0 = <&backlight_pins>;
+			pinctrl-names = "default";
+
+			assigned-clock-rates = <1000000>;
+		};
+	};
+
+	fragment@10 {
+		target-path = "/";
+		__overlay__ {
+			backlight_pwm: backlight_pwm {
+				compatible = "pwm-backlight";
+				status = "okay";
+
+				brightness-levels = <0 6 8 12 16 24 32 40 48 64 96 128 160 192 224 255>;
+				default-brightness-level = <8>;
+				pwms = <&pwm 1 200000 0>;
+			};
+		};
+	};
+
+	fragment@11 {
+		target = <&chosen>;
+		__dormant__  {
+			bootargs = "snd_bcm2835.enable_headphones=0";
+		};
+	};
+
 };
 	     
