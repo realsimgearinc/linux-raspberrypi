@@ -668,7 +668,7 @@ static int st7701_rsg_probe(struct device *dev, const struct st7701_rsg_panel_de
 
 	ret = drm_panel_of_backlight(&st7701->panel);
 	if (ret) {
-		printk(KERN_ERROR "st7701-rsg: couldn't find panel backlight: err %d\n", ret);
+		printk(KERN_ERR "st7701-rsg: couldn't find panel backlight: err %d\n", ret);
 
 		pm_runtime_dont_use_autosuspend(dev);
 		pm_runtime_disable(dev);
